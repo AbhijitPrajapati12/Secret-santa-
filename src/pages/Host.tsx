@@ -66,7 +66,7 @@ export default function Host({ roomId }: { roomId: string }) {
   const names = status?.map((s) => s.name) ?? [];
   const inviteText =
     `🎅 Secret Santa: ${roomName}\n\n` +
-    `Open this link and tap your name:\n${roomLink}\n\n` +
+    `Open this link and pick your name:\n${roomLink}\n\n` +
     `Participants:\n${names.map((n) => `• ${n}`).join("\n")}\n\n` +
     `📝 Add a wishlist so your Santa knows what you'd love.\n` +
     `🤫 You can reveal your match only once, so take a screenshot!`;
@@ -122,7 +122,9 @@ export default function Host({ roomId }: { roomId: string }) {
             <p className="muted">First, draw your own Secret Santa.</p>
             <NameForm
               withWishlist
-              label="Your name (as you added it)"
+              names={status?.map((s) => s.name) ?? []}
+              drawn={status?.filter((s) => s.revealed).map((s) => s.name) ?? []}
+              label="Your name"
               button="Reveal my Secret Santa 🎁"
               onSubmit={reveal}
             />

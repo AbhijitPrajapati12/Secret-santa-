@@ -1,35 +1,34 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 type Props = {
   label: string;
   button: string;
   onSubmit: (name: string, wishlist: string) => Promise<void>;
-  /** Pre-fill the name (e.g. when a participant chip is tapped) */
-  initial?: string;
+  /** All participant names, in order */
+  names: string[];
+  /** Names that have already drawn (shown but not selectable) */
+  drawn?: string[];
   /** Show the optional wishlist box */
   withWishlist?: boolean;
 };
 
-export default function NameForm({ label, button, onSubmit, initial = "", withWishlist = false }: Props) {
-  const [name, setName] = useState(initial);
+export default function NameForm({ label, button, onSubmit, names, drawn = [], withWishlist = false }: Props) {
+  const [name, setName] = useState("");
   const [wishlist, setWishlist] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  // Tapping a chip fills the name without wiping a wishlist already typed
-  useEffect(() => {
-    if (initial) setName(initial);
-  }, [initial]);
+  const done = new Set(drawn);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setError("Enter your name");
+    if (!name) return setError("Select your name");
     setError("");
     setLoading(true);
     try {
       await onSubmit(name, wishlist);
     } catch (err) {
       setError((err as Error).message);
+      setName(""); // the list refreshes; make them pick again
     } finally {
       setLoading(false);
     }
@@ -38,14 +37,18 @@ export default function NameForm({ label, button, onSubmit, initial = "", withWi
   return (
     <form onSubmit={submit} className="stack">
       <label htmlFor="name">{label}</label>
-      <input
-        id="name"
-        autoFocus
-        autoComplete="off"
-        placeholder="Your name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <div className="select-wrap">
+        <select id="name" value={name} onChange={(e) => setName(e.target.value)} className={name ? "" : "placeholder"}>
+          <option value="" disabled>
+            Select your name…
+          </option>
+          {names.map((n) => (
+            <option key={n} value={n} disabled={done.has(n)}>
+              {done.has(n) ? `${n} (already drawn)` : n}
+            </option>
+          ))}
+        </select>
+      </div>
       {withWishlist && (
         <>
           <label htmlFor="wishlist">
@@ -62,7 +65,7 @@ export default function NameForm({ label, button, onSubmit, initial = "", withWi
         </>
       )}
       {error && <p className="error">{error}</p>}
-      <button className="btn primary" disabled={loading}>
+      <button className="btn primary" disabled={loading || !name}>
         {loading ? "Checking…" : button}
       </button>
     </form>

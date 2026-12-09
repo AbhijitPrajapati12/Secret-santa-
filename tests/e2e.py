@@ -87,14 +87,14 @@ with sync_playwright() as p:
         expect(host.get_by_text("Copy link only")).to_be_visible()
     check("Generate lands on host page with room name; Share invite shown before host draws", generate)
 
-    def host_wrong_name():
-        host.fill("#name", "Bob")
-        host.get_by_text("Reveal my Secret Santa").click()
-        expect(host.locator(".error")).to_contain_text("isn't on the participant list")
-    check("Host: unknown name shows error", host_wrong_name)
+    def host_dropdown():
+        expect(host.locator("#name option:not([value=''])")).to_have_count(6)
+        expect(host.get_by_role("button", name="Reveal my Secret Santa 🎁")).to_be_disabled()
+        assert host.locator("input#name").count() == 0, "name must not be a free-text input"
+    check("Host: name is a dropdown of all participants; Reveal disabled until picked", host_dropdown)
 
     def host_reveal():
-        host.fill("#name", "  abhijit ")
+        host.select_option("#name", "Abhijit")
         host.get_by_text("Reveal my Secret Santa").click()
         expect(host.get_by_text("Unwrapping…")).to_be_visible()
         expect(host.locator(".giftee")).to_be_visible(timeout=5000)
@@ -102,7 +102,7 @@ with sync_playwright() as p:
         assert g != "Abhijit" and g in NAMES, f"bad giftee {g}"
         state["Abhijit"] = g
         host.screenshot(path=f"{SHOTS}-02-host-reveal.png")
-    check("Host reveal with forgiving name: animation then valid match", host_reveal)
+    check("Host picks name and reveals: animation then valid match", host_reveal)
 
     def invite():
         txt = host.locator("pre.invite").inner_text()
@@ -125,16 +125,17 @@ with sync_playwright() as p:
     def join_link():
         priya.goto(f"{BASE}/r/{state['room']}")
         expect(priya.locator("h1.title")).to_have_text("Office Party 2026")
-        expect(priya.locator(".participants li")).to_have_count(6)
+        expect(priya.locator("#name option:not([value=''])")).to_have_count(6)
         priya.fill("#wishlist", "A cozy hoodie (M)")
-        priya.fill("#name", "PRIYA")
+        expect(priya.locator("#name option[value='Abhijit']")).to_be_disabled()  # host already drew
+        priya.select_option("#name", "Priya")
         priya.get_by_text("Reveal my Secret Santa").click()
         expect(priya.locator(".giftee")).to_be_visible(timeout=5000)
         g = priya.locator(".giftee").inner_text()
         assert g != "Priya"
         state["Priya"] = g
         priya.screenshot(path=f"{SHOTS}-03-priya.png")
-    check("Participant opens invite link, reveals with Enter key", join_link)
+    check("Participant opens invite link, picks name (drawn names disabled), adds wishlist, reveals", join_link)
 
     def refresh_persists():
         priya.reload()
@@ -146,14 +147,22 @@ with sync_playwright() as p:
     tctx, thief = new_user(b)
     def peek_blocked():
         thief.goto(f"{BASE}/r/{state['room']}")
-        thief.fill("#name", "priya")
-        thief.get_by_text("Reveal my Secret Santa").click()
-        expect(thief.locator(".error")).to_have_text("Priya has already drawn their Secret Santa.")
-        assert thief.locator(".giftee").count() == 0
-        expect(thief.locator(".chip-done")).to_have_count(2)  # Abhijit + Priya
-        expect(thief.locator(".chip-done", has_text="Priya")).to_be_visible()
+        expect(thief.locator("#name option[value='Priya']")).to_be_disabled()
+        expect(thief.locator("#name option[value='Priya']")).to_have_text("Priya (already drawn)")
         expect(thief.get_by_text("2/6 drawn")).to_be_visible()
-    check("Another device can't peek at an already revealed name", peek_blocked)
+        # Stale page: open before Priya drew → server still blocks it with a clear message
+        stale_ctx, stale = new_user(b)
+        stale.route("**/api/rooms/*", lambda route: route.fulfill(json={"roomName": "Office Party 2026", "participants": NAMES, "revealed": []}) if route.request.method == "GET" else route.continue_())
+        stale.goto(f"{BASE}/r/{state['room']}")
+        expect(stale.locator("#name option[value='Priya']")).to_be_enabled()  # stale list loaded
+        stale.unroute("**/api/rooms/*")
+        stale.select_option("#name", "Priya")
+        stale.get_by_text("Reveal my Secret Santa").click()
+        expect(stale.locator(".error")).to_have_text("Priya has already drawn their Secret Santa.")
+        assert stale.locator(".giftee").count() == 0
+        expect(stale.locator("#name option[value='Priya']")).to_be_disabled()  # list refreshed
+        stale_ctx.close()
+    check("Drawn names disabled for others; stale page still blocked by server and refreshes list", peek_blocked)
 
     def wishlist_flow():
         # Whoever drew Priya should see Priya's wishlist; Priya edits it, Santa sees the update
@@ -181,12 +190,11 @@ with sync_playwright() as p:
         rahul.fill("input", state["room"].upper())
         rahul.get_by_text("Continue").click()
         rahul.wait_for_url(f"{BASE}/r/{state['room']}")
-        rahul.get_by_role("button", name="Rahul Sharma").click()
-        expect(rahul.locator("#name")).to_have_value("Rahul Sharma")
+        rahul.select_option("#name", "Rahul Sharma")
         rahul.get_by_text("Reveal my Secret Santa").click()
         expect(rahul.locator(".giftee")).to_be_visible(timeout=5000)
         state["Rahul Sharma"] = rahul.locator(".giftee").inner_text()
-    check("Join via code (case-insensitive), garbage rejected, tapping a name chip fills it in", join_code)
+    check("Join via code (case-insensitive), garbage rejected, then pick name", join_code)
 
     def join_full_link():
         c, pg = new_user(b)
@@ -195,7 +203,7 @@ with sync_playwright() as p:
         pg.fill("input", f"  {BASE}/r/{state['room']}  ")
         pg.get_by_text("Continue").click()
         pg.wait_for_url(f"{BASE}/r/{state['room']}")
-        pg.fill("#name", "Neha"); pg.keyboard.press("Enter")
+        pg.select_option("#name", "Neha"); pg.get_by_text("Reveal my Secret Santa").click()
         expect(pg.locator(".giftee")).to_be_visible(timeout=5000)
         state["Neha"] = pg.locator(".giftee").inner_text()
         c.close()
@@ -205,7 +213,7 @@ with sync_playwright() as p:
         for n in ["Amit", NAMES[5]]:
             c, pg = new_user(b)
             pg.goto(f"{BASE}/r/{state['room']}")
-            pg.fill("#name", n); pg.keyboard.press("Enter")
+            pg.select_option("#name", n); pg.get_by_text("Reveal my Secret Santa").click()
             expect(pg.locator(".giftee")).to_be_visible(timeout=5000)
             state[n] = pg.locator(".giftee").inner_text()
             if state[n] == "Priya":

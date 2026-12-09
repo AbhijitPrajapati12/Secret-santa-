@@ -5,7 +5,7 @@ import { navigate } from "../router";
 const steps = [
   { icon: "✍️", title: "Add names", text: "Everyone who's playing, including you." },
   { icon: "🔗", title: "Share the link", text: "One invite with the link and the name list." },
-  { icon: "🎁", title: "Reveal", text: "Each person types their name and unwraps their match, once." },
+  { icon: "🎁", title: "Reveal", text: "Each person picks their name and unwraps their match, once." },
 ];
 
 /** Accepts a full invite link, "/r/abc123", or a bare room code */

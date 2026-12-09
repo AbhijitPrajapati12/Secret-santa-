@@ -11,7 +11,6 @@ export default function Join({ roomId }: { roomId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [result, setResult] = useState(store.getResult(roomId));
   const [fresh, setFresh] = useState(false);
-  const [picked, setPicked] = useState("");
 
   const load = useCallback(
     () =>
@@ -60,43 +59,23 @@ export default function Join({ roomId }: { roomId: string }) {
     );
   }
 
-  const done = new Set(revealed);
-
   return (
     <div className="card">
       <p className="eyebrow">🎅 Secret Santa</p>
       <h1 className="title">{roomName || " "}</h1>
-      <p className="muted">Tap your name below or type it, then reveal who you're gifting.</p>
-
-      <NameForm
-        withWishlist
-        initial={picked}
-        label="Your name (as on the list)"
-        button="Reveal my Secret Santa 🎁"
-        onSubmit={reveal}
-      />
+      <p className="muted">Pick your name and reveal who you're gifting.</p>
 
       {participants && (
-        <div className="participants">
-          <p className="muted small">
-            Participants · {revealed.length}/{participants.length} drawn
-          </p>
-          <ul className="chips">
-            {participants.map((p) =>
-              done.has(p) ? (
-                <li key={p} className="chip-done" title="Already drawn">
-                  ✓ {p}
-                </li>
-              ) : (
-                <li key={p}>
-                  <button type="button" className="chip-pick" onClick={() => setPicked(p)}>
-                    {p}
-                  </button>
-                </li>
-              )
-            )}
-          </ul>
-        </div>
+        <>
+          <NameForm
+            withWishlist
+            names={participants}
+            drawn={revealed}
+            label={`Your name · ${revealed.length}/${participants.length} drawn`}
+            button="Reveal my Secret Santa 🎁"
+            onSubmit={reveal}
+          />
+        </>
       )}
     </div>
   );
