@@ -55,14 +55,20 @@ async function createRoom(request: Request, env: Env) {
   return json({ roomId, hostToken }, 201);
 }
 
-// GET /api/rooms/:id -> { roomName, participants }  (names only, never pairings)
+// GET /api/rooms/:id -> { roomName, participants, revealed }  (names only, never pairings)
 async function getRoom(roomId: string, env: Env) {
   const room = await env.DB.prepare("SELECT name FROM rooms WHERE id = ?").bind(roomId).first<{ name: string }>();
   if (!room) return json({ error: "Room not found" }, 404);
-  const { results } = await env.DB.prepare("SELECT name FROM participants WHERE room_id = ? ORDER BY rowid")
+  const { results } = await env.DB.prepare(
+    "SELECT name, revealed_at FROM participants WHERE room_id = ? ORDER BY rowid"
+  )
     .bind(roomId)
-    .all<{ name: string }>();
-  return json({ roomName: room.name, participants: results.map((r) => r.name) });
+    .all<{ name: string; revealed_at: number | null }>();
+  return json({
+    roomName: room.name,
+    participants: results.map((r) => r.name),
+    revealed: results.filter((r) => r.revealed_at !== null).map((r) => r.name),
+  });
 }
 
 // POST /api/rooms/:id/reveal { name } -> { name, giftee }  (one-time only)
@@ -84,10 +90,10 @@ async function reveal(roomId: string, request: Request, env: Env) {
 
   if (row) return json({ name: row.name, giftee: row.giftee });
 
-  const existing = await env.DB.prepare("SELECT 1 FROM participants WHERE room_id = ? AND norm = ?")
+  const existing = await env.DB.prepare("SELECT name FROM participants WHERE room_id = ? AND norm = ?")
     .bind(roomId, norm)
-    .first();
-  if (existing) return json({ error: "This name has already been revealed." }, 409);
+    .first<{ name: string }>();
+  if (existing) return json({ error: `${existing.name} has already drawn their Secret Santa.` }, 409);
 
   const room = await env.DB.prepare("SELECT 1 FROM rooms WHERE id = ?").bind(roomId).first();
   if (!room) return json({ error: "Room not found" }, 404);

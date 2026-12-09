@@ -65,7 +65,7 @@ export default function Host({ roomId }: { roomId: string }) {
   const names = status?.map((s) => s.name) ?? [];
   const inviteText =
     `🎅 Secret Santa: ${roomName}\n\n` +
-    `Open this link and enter your name exactly as listed below:\n${roomLink}\n\n` +
+    `Open this link and tap your name:\n${roomLink}\n\n` +
     `Participants:\n${names.map((n) => `• ${n}`).join("\n")}\n\n` +
     `🤫 You can reveal your match only once, so take a screenshot!`;
 
@@ -115,14 +115,14 @@ export default function Host({ roomId }: { roomId: string }) {
         )}
       </div>
 
-      {result && (
+      {status && (
         <div className="card">
           <h2>📨 Invite everyone</h2>
           <p className="muted small">Send this to the group. It has the link and the list of names.</p>
           <pre className="invite">{inviteText}</pre>
           <div className="row">
             <button className="btn primary" onClick={share}>
-              {copied === "invite" ? "Copied ✓" : "Share invite"}
+              {copied === "invite" ? "Copied ✓" : "📤 Share invite"}
             </button>
             <button className="btn" onClick={() => copy(roomLink, "link")}>
               {copied === "link" ? "Copied ✓" : "Copy link only"}

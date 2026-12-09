@@ -15,7 +15,7 @@ export const api = {
       body: JSON.stringify({ roomName, names }),
     }),
 
-  getRoom: (roomId: string) => call<{ roomName: string; participants: string[] }>(`/api/rooms/${roomId}`),
+  getRoom: (roomId: string) => call<{ roomName: string; participants: string[]; revealed: string[] }>(`/api/rooms/${roomId}`),
 
   reveal: (roomId: string, name: string) =>
     call<{ name: string; giftee: string }>(`/api/rooms/${roomId}/reveal`, {

@@ -4,10 +4,12 @@ type Props = {
   label: string;
   button: string;
   onSubmit: (name: string) => Promise<void>;
+  /** Pre-fill the input (e.g. when a participant chip is tapped) */
+  initial?: string;
 };
 
-export default function NameForm({ label, button, onSubmit }: Props) {
-  const [name, setName] = useState("");
+export default function NameForm({ label, button, onSubmit, initial = "" }: Props) {
+  const [name, setName] = useState(initial);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

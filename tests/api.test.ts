@@ -68,7 +68,7 @@ d("GET /api/rooms/:id", () => {
     const res = await fetch(`${BASE}/api/rooms/${roomId}`);
     const body = await res.json();
     expect(res.status).toBe(200);
-    expect(body).toEqual({ roomName: "Test Room", participants: NAMES });
+    expect(body).toEqual({ roomName: "Test Room", participants: NAMES, revealed: [] });
     expect(JSON.stringify(body)).not.toMatch(/giftee|host_token|hostToken/);
   });
 
@@ -111,7 +111,11 @@ d("POST /api/rooms/:id/reveal", () => {
     expect((await post(`/api/rooms/${roomId}/reveal`, { name: "Neha" })).status).toBe(200);
     const res = await post(`/api/rooms/${roomId}/reveal`, { name: "neha" });
     expect(res.status).toBe(409);
-    expect((await res.json()).giftee).toBeUndefined();
+    const body = await res.json();
+    expect(body.giftee).toBeUndefined();
+    expect(body.error).toBe("Neha has already drawn their Secret Santa.");
+    const room = await (await fetch(`${BASE}/api/rooms/${roomId}`)).json();
+    expect(room.revealed).toEqual(["Neha"]);
   });
 
   it("10 simultaneous reveals of one name → exactly one succeeds", async () => {

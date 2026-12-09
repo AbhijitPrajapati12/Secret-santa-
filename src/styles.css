@@ -273,3 +273,14 @@ h2, h3 { font-family: "Fredoka", "Inter", sans-serif; font-weight: 600; }
 .hero.compact { gap: 6px; padding: 0; }
 .hero.compact .hero-icon, .hero.compact .hero-sub { display: none; }
 .hero.compact .hero-title { font-size: 32px; }
+
+/* Join page participant chips */
+.chips li:has(.chip-pick) { padding: 0; }
+.chips .chip-pick {
+  font: inherit; font-size: 14px; color: var(--text); cursor: pointer;
+  background: none; border: none; padding: 6px 12px; border-radius: 999px;
+}
+.chips .chip-pick:hover, .chips .chip-pick:focus-visible { background: rgba(244, 196, 48, 0.2); outline: none; }
+.chip-done { opacity: 0.55; text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.row .btn { flex: 1; white-space: nowrap; }

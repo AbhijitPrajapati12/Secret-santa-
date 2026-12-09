@@ -83,7 +83,9 @@ with sync_playwright() as p:
         state["room"] = re.search(r"/r/([a-z0-9]+)/host", host.url).group(1)
         state["hostUrl"] = host.url
         expect(host.locator("h1.title")).to_have_text("Office Party 2026")
-    check("Generate creates room and lands on host page with room name", generate)
+        expect(host.get_by_text("📤 Share invite")).to_be_visible()
+        expect(host.get_by_text("Copy link only")).to_be_visible()
+    check("Generate lands on host page with room name; Share invite shown before host draws", generate)
 
     def host_wrong_name():
         host.fill("#name", "Bob")
@@ -145,8 +147,11 @@ with sync_playwright() as p:
         thief.goto(f"{BASE}/r/{state['room']}")
         thief.fill("#name", "priya")
         thief.get_by_text("Reveal my Secret Santa").click()
-        expect(thief.locator(".error")).to_have_text("This name has already been revealed.")
+        expect(thief.locator(".error")).to_have_text("Priya has already drawn their Secret Santa.")
         assert thief.locator(".giftee").count() == 0
+        expect(thief.locator(".chip-done")).to_have_count(2)  # Abhijit + Priya
+        expect(thief.locator(".chip-done", has_text="Priya")).to_be_visible()
+        expect(thief.get_by_text("2/6 drawn")).to_be_visible()
     check("Another device can't peek at an already revealed name", peek_blocked)
 
     # Join via code from landing
@@ -160,11 +165,12 @@ with sync_playwright() as p:
         rahul.fill("input", state["room"].upper())
         rahul.get_by_text("Continue").click()
         rahul.wait_for_url(f"{BASE}/r/{state['room']}")
-        rahul.fill("#name", "rahul   sharma")
-        rahul.keyboard.press("Enter")
+        rahul.get_by_role("button", name="Rahul Sharma").click()
+        expect(rahul.locator("#name")).to_have_value("Rahul Sharma")
+        rahul.get_by_text("Reveal my Secret Santa").click()
         expect(rahul.locator(".giftee")).to_be_visible(timeout=5000)
         state["Rahul Sharma"] = rahul.locator(".giftee").inner_text()
-    check("Join a room via code (case-insensitive), garbage input rejected", join_code)
+    check("Join via code (case-insensitive), garbage rejected, tapping a name chip fills it in", join_code)
 
     def join_full_link():
         c, pg = new_user(b)

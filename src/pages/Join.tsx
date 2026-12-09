@@ -1,30 +1,44 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, store } from "../api";
 import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
 
 export default function Join({ roomId }: { roomId: string }) {
   const [participants, setParticipants] = useState<string[] | null>(null);
+  const [revealed, setRevealed] = useState<string[]>([]);
   const [roomName, setRoomName] = useState("");
   const [notFound, setNotFound] = useState(false);
   const [result, setResult] = useState(store.getResult(roomId));
   const [fresh, setFresh] = useState(false);
+  const [picked, setPicked] = useState("");
+
+  const load = useCallback(
+    () =>
+      api
+        .getRoom(roomId)
+        .then((r) => {
+          setParticipants(r.participants);
+          setRevealed(r.revealed);
+          setRoomName(r.roomName);
+        })
+        .catch(() => setNotFound(true)),
+    [roomId]
+  );
 
   useEffect(() => {
-    api
-      .getRoom(roomId)
-      .then((r) => {
-        setParticipants(r.participants);
-        setRoomName(r.roomName);
-      })
-      .catch(() => setNotFound(true));
-  }, [roomId]);
+    load();
+  }, [load]);
 
   const reveal = async (name: string) => {
-    const r = await api.reveal(roomId, name);
-    store.setResult(roomId, r);
-    setFresh(true);
-    setResult(r);
+    try {
+      const r = await api.reveal(roomId, name);
+      store.setResult(roomId, r);
+      setFresh(true);
+      setResult(r);
+    } catch (err) {
+      load(); // refresh who has drawn
+      throw err;
+    }
   };
 
   if (result) {
@@ -44,21 +58,41 @@ export default function Join({ roomId }: { roomId: string }) {
     );
   }
 
+  const done = new Set(revealed);
+
   return (
     <div className="card">
       <p className="eyebrow">🎅 Secret Santa</p>
-      <h1 className="title">{roomName || "\u00a0"}</h1>
-      <p className="muted">Enter your name to find out who you're gifting.</p>
+      <h1 className="title">{roomName || " "}</h1>
+      <p className="muted">Tap your name below or type it, then reveal who you're gifting.</p>
 
-      <NameForm label="Your name (as on the list)" button="Reveal my Secret Santa 🎁" onSubmit={reveal} />
+      <NameForm
+        key={picked}
+        initial={picked}
+        label="Your name (as on the list)"
+        button="Reveal my Secret Santa 🎁"
+        onSubmit={reveal}
+      />
 
       {participants && (
         <div className="participants">
-          <p className="muted small">Participants</p>
+          <p className="muted small">
+            Participants · {revealed.length}/{participants.length} drawn
+          </p>
           <ul className="chips">
-            {participants.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
+            {participants.map((p) =>
+              done.has(p) ? (
+                <li key={p} className="chip-done" title="Already drawn">
+                  ✓ {p}
+                </li>
+              ) : (
+                <li key={p}>
+                  <button type="button" className="chip-pick" onClick={() => setPicked(p)}>
+                    {p}
+                  </button>
+                </li>
+              )
+            )}
           </ul>
         </div>
       )}
