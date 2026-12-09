@@ -38,3 +38,15 @@ npm run preview   # http://localhost:8787
 | GET | `/api/rooms/:id` | | `{ participants: string[] }` |
 | POST | `/api/rooms/:id/reveal` | `{ name }` | `{ name, giftee }` (409 if already revealed) |
 | GET | `/api/rooms/:id/status` | `x-host-token` header | `{ participants: { name, revealed }[] }` |
+
+## Testing
+
+```bash
+npm test                                   # unit tests (pairing logic, name matching)
+
+# API + browser tests need a local server
+npm run db:init:local && npx wrangler dev  # terminal 1
+API_URL=http://localhost:8787 npm test     # terminal 2: 61 unit + API tests
+pip install playwright && playwright install chromium
+python tests/e2e.py http://localhost:8787  # 18 multi-user browser scenarios
+```

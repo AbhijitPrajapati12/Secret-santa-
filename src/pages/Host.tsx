@@ -15,7 +15,14 @@ const getToken = (roomId: string) => {
 };
 
 export default function Host({ roomId }: { roomId: string }) {
-  const [token] = useState(() => getToken(roomId));
+  const [token, setToken] = useState(() => getToken(roomId));
+
+  // Pasting the host link into the same tab only changes the #hash, so re-read it
+  useEffect(() => {
+    const onHash = () => setToken(getToken(roomId));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [roomId]);
   const [result, setResult] = useState(store.getResult(roomId));
   const [fresh, setFresh] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
