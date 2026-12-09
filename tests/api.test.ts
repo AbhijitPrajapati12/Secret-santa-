@@ -187,10 +187,10 @@ d("GET /api/rooms/:id/status", () => {
     const body = await res.json();
     expect(body.roomName).toBe("Test Room");
     expect(body.participants).toEqual([
-      { name: "Abhijit", revealed: false },
-      { name: "Priya", revealed: true },
-      { name: "Rahul Sharma", revealed: false },
-      { name: "Neha", revealed: false },
+      { name: "Abhijit", revealed: false, hasWishlist: false },
+      { name: "Priya", revealed: true, hasWishlist: false },
+      { name: "Rahul Sharma", revealed: false, hasWishlist: false },
+      { name: "Neha", revealed: false, hasWishlist: false },
     ]);
     expect(JSON.stringify(body)).not.toMatch(/giftee/);
   });
@@ -273,8 +273,11 @@ d("wishlists", () => {
     await reveal(roomId, "Neha", "SECRET-WISH");
     const pub = await (await fetch(`${BASE}/api/rooms/${roomId}`)).text();
     const st = await (await fetch(`${BASE}/api/rooms/${roomId}/status`, { headers: { "x-host-token": hostToken } })).text();
-    expect(pub).not.toMatch(/SECRET-WISH|wishlist|token/);
-    expect(st).not.toMatch(/SECRET-WISH|wishlist|token/);
+    expect(pub).not.toMatch(/SECRET-WISH|wishlist|token/i);
+    expect(st).not.toMatch(/SECRET-WISH|"wishlist"|token/);
+    // host sees only a yes/no flag
+    const neha = JSON.parse(st).participants.find((p: { name: string }) => p.name === "Neha");
+    expect(neha.hasWishlist).toBe(true);
   });
 
   it("/me and PUT need a valid token for this room", async () => {
@@ -305,5 +308,25 @@ d("wishlists", () => {
     const p = await reveal(roomId, "Priya", "original");
     await post(`/api/rooms/${roomId}/reveal`, { name: "Priya", wishlist: "hijacked" });
     expect((await (await me(roomId, p.token)).json()).myWishlist).toBe("original");
+  });
+});
+
+d("host wishlist flags", () => {
+  it("flags update when wishlists are added, edited to empty, and blank text counts as none", async () => {
+    const { roomId, hostToken } = await createRoom(NAMES);
+    const flags = async () =>
+      Object.fromEntries(
+        (await (await fetch(`${BASE}/api/rooms/${roomId}/status`, { headers: { "x-host-token": hostToken } })).json())
+          .participants.map((p: { name: string; hasWishlist: boolean }) => [p.name, p.hasWishlist])
+      );
+    const a = await (await post(`/api/rooms/${roomId}/reveal`, { name: "Abhijit", wishlist: "Books" })).json();
+    await post(`/api/rooms/${roomId}/reveal`, { name: "Priya", wishlist: "    " });
+    expect(await flags()).toEqual({ Abhijit: true, Priya: false, "Rahul Sharma": false, Neha: false });
+    await fetch(`${BASE}/api/rooms/${roomId}/wishlist`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-participant-token": a.token },
+      body: JSON.stringify({ wishlist: "" }),
+    });
+    expect((await flags()).Abhijit).toBe(false);
   });
 });

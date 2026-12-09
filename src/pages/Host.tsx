@@ -4,7 +4,7 @@ import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
 import Wishlists from "../components/Wishlists";
 
-type Status = { name: string; revealed: boolean }[];
+type Status = { name: string; revealed: boolean; hasWishlist: boolean }[];
 
 const getToken = (roomId: string) => {
   const fromHash = new URLSearchParams(window.location.hash.slice(1)).get("t");
@@ -101,6 +101,11 @@ export default function Host({ roomId }: { roomId: string }) {
   };
 
   const done = status?.filter((s) => s.revealed).length ?? 0;
+  const missingWish = status?.filter((s) => !s.hasWishlist).map((s) => s.name) ?? [];
+  const reminderText =
+    `🎅 ${roomName}: wishlist reminder\n\n` +
+    `${missingWish.join(", ")}, please add your wishlist so your Secret Santa knows what you'd love 🎁\n` +
+    `${roomLink}`;
 
   return (
     <>
@@ -143,17 +148,31 @@ export default function Host({ roomId }: { roomId: string }) {
 
       <div className="card">
         <h2>
-          👀 Who has drawn <span className="muted small">({done}/{status?.length ?? 0})</span>
+          👀 Room status
         </h2>
+        <p className="muted small">
+          {done}/{status?.length ?? 0} drawn · {(status?.length ?? 0) - missingWish.length}/{status?.length ?? 0} wishlists
+          added. You only see whether a wishlist exists, never what's in it.
+        </p>
         {error && <p className="error">{error}</p>}
         <ul className="status">
           {status?.map((s) => (
             <li key={s.name}>
-              <span>{s.name}</span>
-              <span>{s.revealed ? "✅ Revealed" : "⏳ Pending"}</span>
+              <span className="status-name">{s.name}</span>
+              <span className="status-tags">
+                <span className={`tag ${s.revealed ? "ok" : ""}`}>{s.revealed ? "✅ Drawn" : "⏳ Not drawn"}</span>
+                <span className={`tag ${s.hasWishlist ? "ok" : "warn"}`}>
+                  {s.hasWishlist ? "📝 Wishlist" : "⚠️ No wishlist"}
+                </span>
+              </span>
             </li>
           ))}
         </ul>
+        {status && missingWish.length > 0 && (
+          <button className="btn block" onClick={() => copy(reminderText, "remind")}>
+            {copied === "remind" ? "Copied ✓, paste it in your group" : `📣 Copy wishlist reminder (${missingWish.length})`}
+          </button>
+        )}
         <p className="muted small">
           Save your private host link to check on this later:{" "}
           <button className="link" onClick={() => copy(hostLink, "host")}>

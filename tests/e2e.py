@@ -228,12 +228,19 @@ with sync_playwright() as p:
 
     def host_status():
         host.wait_for_timeout(5500)  # poll interval
-        expect(host.locator(".status li", has_text="✅ Revealed")).to_have_count(6)
-        expect(host.get_by_text("(6/6)")).to_be_visible()
+        expect(host.locator(".status li", has_text="✅ Drawn")).to_have_count(6)
+        expect(host.get_by_text("6/6 drawn")).to_be_visible()
+        expect(host.locator(".status li", has_text="Priya").locator(".tag.ok", has_text="Wishlist")).to_be_visible()
+        expect(host.locator(".status li", has_text="Neha").get_by_text("⚠️ No wishlist")).to_be_visible()
+        expect(host.get_by_text("1/6 wishlists")).to_be_visible()
+        assert "hoodie" not in host.locator(".status").inner_text(), "host must not see wishlist content"
+        host.get_by_text("Copy wishlist reminder (5)").click()
+        clip = host.evaluate("navigator.clipboard.readText()")
+        assert "Neha" in clip and "Priya" not in clip and f"/r/{state['room']}" in clip, clip
         body = host.locator(".status").inner_text()
         assert "→" not in body
         host.screenshot(path=f"{SHOTS}-04-host-status.png", full_page=True)
-    check("Host status auto-updates to 6/6 without showing pairings", host_status)
+    check("Host status: 6/6 drawn, wishlist yes/no per person (no content), reminder lists only missing names", host_status)
 
     def host_link_rules():
         c, pg = new_user(b)

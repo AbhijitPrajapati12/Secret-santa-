@@ -43,7 +43,7 @@ export const api = {
     }),
 
   status: (roomId: string, hostToken: string) =>
-    call<{ roomName: string; participants: { name: string; revealed: boolean }[] }>(`/api/rooms/${roomId}/status`, {
+    call<{ roomName: string; participants: { name: string; revealed: boolean; hasWishlist: boolean }[] }>(`/api/rooms/${roomId}/status`, {
       headers: { "x-host-token": hostToken },
     }),
 };

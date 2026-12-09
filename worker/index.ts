@@ -156,7 +156,7 @@ async function saveWishlist(roomId: string, request: Request, env: Env) {
   return json({ myWishlist: wishlist ?? "" });
 }
 
-// GET /api/rooms/:id/status  (x-host-token) -> { participants: { name, revealed }[] }
+// GET /api/rooms/:id/status  (x-host-token) -> { participants: { name, revealed, hasWishlist }[] }
 async function status(roomId: string, request: Request, env: Env) {
   const token = request.headers.get("x-host-token") ?? "";
   const room = await env.DB.prepare("SELECT name, host_token FROM rooms WHERE id = ?")
@@ -167,14 +167,19 @@ async function status(roomId: string, request: Request, env: Env) {
   if (room.host_token !== token) return json({ error: "Not authorised" }, 403);
 
   const { results } = await env.DB.prepare(
-    "SELECT name, revealed_at FROM participants WHERE room_id = ? ORDER BY rowid"
+    "SELECT name, revealed_at, wishlist IS NOT NULL AND wishlist != '' AS has_wishlist FROM participants WHERE room_id = ? ORDER BY rowid"
   )
     .bind(roomId)
-    .all<{ name: string; revealed_at: number | null }>();
+    .all<{ name: string; revealed_at: number | null; has_wishlist: number }>();
 
+  // Host sees only WHETHER someone added a wishlist, never what's in it
   return json({
     roomName: room.name,
-    participants: results.map((r) => ({ name: r.name, revealed: r.revealed_at !== null })),
+    participants: results.map((r) => ({
+      name: r.name,
+      revealed: r.revealed_at !== null,
+      hasWishlist: r.has_wishlist === 1,
+    })),
   });
 }
 
