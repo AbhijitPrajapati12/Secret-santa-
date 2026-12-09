@@ -2,7 +2,7 @@
 
 No sign-up Secret Santa draw. The host adds names, shares a link, and each person types their name to reveal who they're gifting, **once**.
 
-**Stack:** React + TypeScript + Vite · Cloudflare Pages + Pages Functions · D1
+**Stack:** React + TypeScript + Vite · Cloudflare Worker (static assets + API) · D1
 
 ## How it works
 
@@ -12,37 +12,22 @@ No sign-up Secret Santa draw. The host adds names, shares a link, and each perso
 4. Each person opens the link, types their name (case and spaces are ignored) → reveal. **Each name can be revealed only once.**
 5. Host's private link (`/r/<id>/host#t=<token>`) shows who has revealed, never who got whom.
 
-## Deploy (Cloudflare Pages Git integration)
+## Deploy (Cloudflare Workers, Git integration)
 
-One-time setup:
+Already connected: every push to `main` builds and deploys the `secret-santa` Worker.
+`wrangler.toml` runs `npm run build` before deploy, serves `dist/` as static assets and routes `/api/*` to `worker/index.ts`.
 
-1. **Create the D1 database**
-   ```bash
-   npx wrangler login
-   npx wrangler d1 create secret-santa-db
-   ```
-   Copy the `database_id` it prints into `wrangler.toml`, then commit.
-
-2. **Create the tables**
-   ```bash
-   npm run db:init:remote
-   ```
-
-3. **Connect the repo:** Cloudflare dashboard → Workers & Pages → Create → Pages → *Connect to Git* → pick this repo.
-   - Framework preset: **None**
-   - Build command: `npm run build`
-   - Build output directory: `dist`
-
-4. **Bind the database** (if it's not picked up from `wrangler.toml`): Project → Settings → Bindings → Add → D1 database → variable name `DB` → `secret-santa-db`. Redeploy.
-
-After that, every push to `main` auto-deploys.
+Fresh setup elsewhere:
+1. `npx wrangler d1 create secret-santa-db` → put the id in `wrangler.toml`
+2. `npm run db:init:remote`
+3. Cloudflare dashboard → Workers & Pages → Create → Import a repository → pick this repo (deploy command: `npx wrangler deploy`)
 
 ## Run locally
 
 ```bash
 npm install
 npm run db:init:local
-npm run build && npm run preview   # http://localhost:8788
+npm run preview   # http://localhost:8787
 ```
 
 ## API

@@ -9,7 +9,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "composite": true,
-    "tsBuildInfoFile": "../node_modules/.tmp/functions.tsbuildinfo"
+    "tsBuildInfoFile": "../node_modules/.tmp/worker.tsbuildinfo"
   },
   "include": ["./**/*.ts", "../server/**/*.ts"]
 }
