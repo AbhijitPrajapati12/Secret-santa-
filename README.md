@@ -36,8 +36,12 @@ npm run preview   # http://localhost:8787
 |---|---|---|---|
 | POST | `/api/rooms` | `{ names: string[] }` | `{ roomId, hostToken }` |
 | GET | `/api/rooms/:id` | | `{ participants: string[] }` |
-| POST | `/api/rooms/:id/reveal` | `{ name }` | `{ name, giftee }` (409 if already revealed) |
+| POST | `/api/rooms/:id/reveal` | `{ name, wishlist? }` | `{ name, giftee, token, myWishlist, gifteeWishlist }` (409 if already revealed) |
 | GET | `/api/rooms/:id/status` | `x-host-token` header | `{ participants: { name, revealed }[] }` |
+| GET | `/api/rooms/:id/me` | `x-participant-token` header | `{ name, giftee, myWishlist, gifteeWishlist }` |
+| PUT | `/api/rooms/:id/wishlist` | `x-participant-token`, `{ wishlist }` | `{ myWishlist }` |
+
+**Wishlists:** optional, up to 500 chars, written before or after revealing. Reveal returns a private `token` (kept in the browser) that lets that person edit their wishlist and see their match's wishlist. A wishlist is only ever returned to that person's Secret Santa.
 
 ## Testing
 
@@ -46,7 +50,7 @@ npm test                                   # unit tests (pairing logic, name mat
 
 # API + browser tests need a local server
 npm run db:init:local && npx wrangler dev  # terminal 1
-API_URL=http://localhost:8787 npm test     # terminal 2: 61 unit + API tests
+API_URL=http://localhost:8787 npm test     # terminal 2: 68 unit + API tests
 pip install playwright && playwright install chromium
-python tests/e2e.py http://localhost:8787  # 18 multi-user browser scenarios
+python tests/e2e.py http://localhost:8787  # 20 multi-user browser scenarios
 ```

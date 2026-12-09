@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, store } from "../api";
 import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
+import Wishlists from "../components/Wishlists";
 
 type Status = { name: string; revealed: boolean }[];
 
@@ -67,6 +68,7 @@ export default function Host({ roomId }: { roomId: string }) {
     `🎅 Secret Santa: ${roomName}\n\n` +
     `Open this link and tap your name:\n${roomLink}\n\n` +
     `Participants:\n${names.map((n) => `• ${n}`).join("\n")}\n\n` +
+    `📝 Add a wishlist so your Santa knows what you'd love.\n` +
     `🤫 You can reveal your match only once, so take a screenshot!`;
 
   const copy = async (text: string, what: string) => {
@@ -91,8 +93,8 @@ export default function Host({ roomId }: { roomId: string }) {
     copy(inviteText, "invite");
   };
 
-  const reveal = async (name: string) => {
-    const r = await api.reveal(roomId, name);
+  const reveal = async (name: string, wishlist: string) => {
+    const r = await api.reveal(roomId, name, wishlist);
     store.setResult(roomId, r);
     setFresh(true);
     setResult(r);
@@ -104,13 +106,21 @@ export default function Host({ roomId }: { roomId: string }) {
     <>
       <div className="card">
         {result ? (
-          <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
+          <>
+            <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
+            <Wishlists roomId={roomId} result={result} />
+          </>
         ) : (
           <>
             <p className="eyebrow">🎉 Room created</p>
             <h1 className="title">{roomName || "\u00a0"}</h1>
             <p className="muted">First, draw your own Secret Santa.</p>
-            <NameForm label="Your name (as you added it)" button="Reveal my Secret Santa 🎁" onSubmit={reveal} />
+            <NameForm
+              withWishlist
+              label="Your name (as you added it)"
+              button="Reveal my Secret Santa 🎁"
+              onSubmit={reveal}
+            />
           </>
         )}
       </div>

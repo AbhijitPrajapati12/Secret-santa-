@@ -1,3 +1,12 @@
+export type Result = {
+  name: string;
+  giftee: string;
+  /** Private key for this device (missing on results saved before wishlists existed) */
+  token?: string;
+  myWishlist?: string;
+  gifteeWishlist?: string;
+};
+
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -17,10 +26,20 @@ export const api = {
 
   getRoom: (roomId: string) => call<{ roomName: string; participants: string[]; revealed: string[] }>(`/api/rooms/${roomId}`),
 
-  reveal: (roomId: string, name: string) =>
-    call<{ name: string; giftee: string }>(`/api/rooms/${roomId}/reveal`, {
+  reveal: (roomId: string, name: string, wishlist?: string) =>
+    call<Result>(`/api/rooms/${roomId}/reveal`, {
       method: "POST",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, wishlist }),
+    }),
+
+  me: (roomId: string, token: string) =>
+    call<Omit<Result, "token">>(`/api/rooms/${roomId}/me`, { headers: { "x-participant-token": token } }),
+
+  saveWishlist: (roomId: string, token: string, wishlist: string) =>
+    call<{ myWishlist: string }>(`/api/rooms/${roomId}/wishlist`, {
+      method: "PUT",
+      headers: { "x-participant-token": token },
+      body: JSON.stringify({ wishlist }),
     }),
 
   status: (roomId: string, hostToken: string) =>
@@ -34,12 +53,12 @@ export const store = {
   getResult: (roomId: string) => {
     try {
       const v = localStorage.getItem(`ss-result-${roomId}`);
-      return v ? (JSON.parse(v) as { name: string; giftee: string }) : null;
+      return v ? (JSON.parse(v) as Result) : null;
     } catch {
       return null;
     }
   },
-  setResult: (roomId: string, r: { name: string; giftee: string }) => {
+  setResult: (roomId: string, r: Result) => {
     try {
       localStorage.setItem(`ss-result-${roomId}`, JSON.stringify(r));
     } catch {}

@@ -215,3 +215,95 @@ d("routing", () => {
     expect(await res.text()).toMatch(/<div id="root">/);
   });
 });
+
+d("wishlists", () => {
+  const reveal = async (roomId: string, name: string, wishlist?: string) => {
+    const res = await post(`/api/rooms/${roomId}/reveal`, { name, wishlist });
+    expect(res.status).toBe(200);
+    return (await res.json()) as {
+      name: string; giftee: string; token: string; myWishlist: string; gifteeWishlist: string;
+    };
+  };
+  const me = (roomId: string, token?: string) =>
+    fetch(`${BASE}/api/rooms/${roomId}/me`, { headers: token ? { "x-participant-token": token } : {} });
+  const put = (roomId: string, token: string, wishlist: unknown) =>
+    fetch(`${BASE}/api/rooms/${roomId}/wishlist`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", "x-participant-token": token },
+      body: JSON.stringify({ wishlist }),
+    });
+
+  it("wishlist written before revealing is saved; reveal returns a private token", async () => {
+    const { roomId } = await createRoom(NAMES);
+    const r = await reveal(roomId, "Priya", "  Books, chocolate  ");
+    expect(r.token).toMatch(/^[0-9a-f-]{36}$/);
+    expect(r.myWishlist).toBe("Books, chocolate");
+  });
+
+  it("only your Secret Santa sees your wishlist", async () => {
+    const { roomId } = await createRoom(NAMES);
+    const all = new Map<string, Awaited<ReturnType<typeof reveal>>>();
+    for (const n of NAMES) all.set(n, await reveal(roomId, n, `wish of ${n}`));
+    for (const [, r] of all) {
+      // revealed in order, so check via /me which always reflects current state
+      const view = await (await me(roomId, r.token)).json();
+      expect(view.gifteeWishlist).toBe(`wish of ${r.giftee}`);
+      expect(view.myWishlist).toBe(`wish of ${r.name}`);
+      expect(Object.keys(view).sort()).toEqual(["giftee", "gifteeWishlist", "myWishlist", "name"]);
+    }
+  });
+
+  it("editing after reveal is visible to your Santa", async () => {
+    const { roomId } = await createRoom(NAMES);
+    const a = await reveal(roomId, "Abhijit");
+    const target = a.giftee;
+    expect(a.gifteeWishlist).toBe("");
+    const t = await reveal(roomId, target);
+    const saved = await put(roomId, t.token, "  A red scarf ");
+    expect(saved.status).toBe(200);
+    expect((await saved.json()).myWishlist).toBe("A red scarf");
+    expect((await (await me(roomId, a.token)).json()).gifteeWishlist).toBe("A red scarf");
+    // clearing works too
+    await put(roomId, t.token, "");
+    expect((await (await me(roomId, a.token)).json()).gifteeWishlist).toBe("");
+  });
+
+  it("wishlists never appear in public room info or host status", async () => {
+    const { roomId, hostToken } = await createRoom(NAMES);
+    await reveal(roomId, "Neha", "SECRET-WISH");
+    const pub = await (await fetch(`${BASE}/api/rooms/${roomId}`)).text();
+    const st = await (await fetch(`${BASE}/api/rooms/${roomId}/status`, { headers: { "x-host-token": hostToken } })).text();
+    expect(pub).not.toMatch(/SECRET-WISH|wishlist|token/);
+    expect(st).not.toMatch(/SECRET-WISH|wishlist|token/);
+  });
+
+  it("/me and PUT need a valid token for this room", async () => {
+    const a = await createRoom(NAMES);
+    const b = await createRoom(NAMES);
+    const rb = await reveal(b.roomId, "Abhijit");
+    expect((await me(a.roomId)).status).toBe(403);
+    expect((await me(a.roomId, "nope")).status).toBe(403);
+    expect((await me(a.roomId, rb.token)).status).toBe(403); // other room's token
+    expect((await put(a.roomId, "nope", "x")).status).toBe(403);
+    expect((await put(a.roomId, rb.token, "x")).status).toBe(403);
+    expect((await me(b.roomId, rb.token)).status).toBe(200);
+  });
+
+  it("validates wishlist length and type", async () => {
+    const { roomId } = await createRoom(NAMES);
+    expect((await post(`/api/rooms/${roomId}/reveal`, { name: "Abhijit", wishlist: "x".repeat(501) })).status).toBe(400);
+    expect((await post(`/api/rooms/${roomId}/reveal`, { name: "Abhijit", wishlist: 42 })).status).toBe(400);
+    // failed validation must not consume the one-time reveal
+    const r = await reveal(roomId, "Abhijit", "x".repeat(500));
+    expect(r.myWishlist).toHaveLength(500);
+    expect((await put(roomId, r.token, "y".repeat(501))).status).toBe(400);
+    expect((await put(roomId, r.token, { a: 1 })).status).toBe(400);
+  });
+
+  it("a failed duplicate reveal can't overwrite someone's wishlist", async () => {
+    const { roomId } = await createRoom(NAMES);
+    const p = await reveal(roomId, "Priya", "original");
+    await post(`/api/rooms/${roomId}/reveal`, { name: "Priya", wishlist: "hijacked" });
+    expect((await (await me(roomId, p.token)).json()).myWishlist).toBe("original");
+  });
+});

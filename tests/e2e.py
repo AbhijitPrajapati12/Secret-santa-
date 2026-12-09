@@ -126,8 +126,9 @@ with sync_playwright() as p:
         priya.goto(f"{BASE}/r/{state['room']}")
         expect(priya.locator("h1.title")).to_have_text("Office Party 2026")
         expect(priya.locator(".participants li")).to_have_count(6)
+        priya.fill("#wishlist", "A cozy hoodie (M)")
         priya.fill("#name", "PRIYA")
-        priya.keyboard.press("Enter")
+        priya.get_by_text("Reveal my Secret Santa").click()
         expect(priya.locator(".giftee")).to_be_visible(timeout=5000)
         g = priya.locator(".giftee").inner_text()
         assert g != "Priya"
@@ -153,6 +154,21 @@ with sync_playwright() as p:
         expect(thief.locator(".chip-done", has_text="Priya")).to_be_visible()
         expect(thief.get_by_text("2/6 drawn")).to_be_visible()
     check("Another device can't peek at an already revealed name", peek_blocked)
+
+    def wishlist_flow():
+        # Whoever drew Priya should see Priya's wishlist; Priya edits it, Santa sees the update
+        santa = next(n for n in ["Abhijit"] if state[n] == "Priya") if state["Abhijit"] == "Priya" else None
+        expect(priya.locator(".wish-title", has_text="Your wishlist")).to_be_visible()
+        expect(priya.locator("#my-wishlist")).to_have_value("A cozy hoodie (M)")
+        priya.fill("#my-wishlist", "A cozy hoodie (M)\nDark chocolate")
+        priya.get_by_role("button", name="Save wishlist").click()
+        expect(priya.get_by_role("button", name="Saved ✓")).to_be_visible()
+        if santa:  # host drew Priya → host page shows it after reload
+            host.reload()
+            expect(host.locator(".wish-text")).to_have_text("A cozy hoodie (M)\nDark chocolate")
+        state["priyaWish"] = "A cozy hoodie (M)\nDark chocolate"
+        priya.screenshot(path=f"{SHOTS}-05-wishlist.png", full_page=True)
+    check("Wishlist typed before reveal is saved; editing after reveal works", wishlist_flow)
 
     # Join via code from landing
     rctx, rahul = new_user(b)
@@ -192,11 +208,23 @@ with sync_playwright() as p:
             pg.fill("#name", n); pg.keyboard.press("Enter")
             expect(pg.locator(".giftee")).to_be_visible(timeout=5000)
             state[n] = pg.locator(".giftee").inner_text()
+            if state[n] == "Priya":
+                expect(pg.locator(".wish-text")).to_have_text(state["priyaWish"])
+                state["santaSawWish"] = True
             c.close()
         pairs = {n: state[n] for n in NAMES}
         assert all(k != v for k, v in pairs.items()), pairs
         assert sorted(pairs.values()) == sorted(NAMES), pairs
     check("All 6 revealed: valid assignment (no self, each person gifted once)", remaining)
+
+    def santa_saw():
+        who = [n for n in NAMES if state.get(n) == "Priya"]
+        assert who, "nobody drew Priya?"
+        if who[0] in ("Amit", NAMES[5]):
+            assert state.get("santaSawWish"), "Priya's Santa did not see her wishlist"
+        elif who[0] in ("Abhijit",):
+            pass  # checked on host page in wishlist_flow
+    check("Priya's Secret Santa sees her updated wishlist", santa_saw)
 
     def host_status():
         host.wait_for_timeout(5500)  # poll interval

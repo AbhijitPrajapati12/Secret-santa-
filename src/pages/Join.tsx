@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, store } from "../api";
 import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
+import Wishlists from "../components/Wishlists";
 
 export default function Join({ roomId }: { roomId: string }) {
   const [participants, setParticipants] = useState<string[] | null>(null);
@@ -29,9 +30,9 @@ export default function Join({ roomId }: { roomId: string }) {
     load();
   }, [load]);
 
-  const reveal = async (name: string) => {
+  const reveal = async (name: string, wishlist: string) => {
     try {
-      const r = await api.reveal(roomId, name);
+      const r = await api.reveal(roomId, name, wishlist);
       store.setResult(roomId, r);
       setFresh(true);
       setResult(r);
@@ -45,6 +46,7 @@ export default function Join({ roomId }: { roomId: string }) {
     return (
       <div className="card">
         <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
+        <Wishlists roomId={roomId} result={result} />
       </div>
     );
   }
@@ -67,7 +69,7 @@ export default function Join({ roomId }: { roomId: string }) {
       <p className="muted">Tap your name below or type it, then reveal who you're gifting.</p>
 
       <NameForm
-        key={picked}
+        withWishlist
         initial={picked}
         label="Your name (as on the list)"
         button="Reveal my Secret Santa 🎁"

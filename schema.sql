@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS participants (
   norm TEXT NOT NULL,
   giftee TEXT NOT NULL,
   revealed_at INTEGER,
+  wishlist TEXT,        -- visible only to this person's Secret Santa
+  token TEXT,           -- private key given on reveal; lets this device edit its wishlist
   PRIMARY KEY (room_id, norm),
   FOREIGN KEY (room_id) REFERENCES rooms(id)
 );
