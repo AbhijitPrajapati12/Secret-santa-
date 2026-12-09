@@ -19,6 +19,7 @@ export default function Host({ roomId }: { roomId: string }) {
   const [result, setResult] = useState(store.getResult(roomId));
   const [fresh, setFresh] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
+  const [roomName, setRoomName] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
 
@@ -29,7 +30,11 @@ export default function Host({ roomId }: { roomId: string }) {
     const load = () =>
       api
         .status(roomId, token)
-        .then((s) => alive && setStatus(s.participants))
+        .then((s) => {
+          if (!alive) return;
+          setStatus(s.participants);
+          setRoomName(s.roomName);
+        })
         .catch((e) => alive && setError(e.message));
     load();
     const id = setInterval(load, 5000);
@@ -52,7 +57,7 @@ export default function Host({ roomId }: { roomId: string }) {
   const hostLink = `${window.location.origin}/r/${roomId}/host#t=${token}`;
   const names = status?.map((s) => s.name) ?? [];
   const inviteText =
-    `🎅 Secret Santa time!\n\n` +
+    `🎅 Secret Santa: ${roomName}\n\n` +
     `Open this link and enter your name exactly as listed below:\n${roomLink}\n\n` +
     `Participants:\n${names.map((n) => `• ${n}`).join("\n")}\n\n` +
     `🤫 You can reveal your match only once, so take a screenshot!`;
@@ -95,7 +100,8 @@ export default function Host({ roomId }: { roomId: string }) {
           <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
         ) : (
           <>
-            <h1 className="title">🎉 Room created!</h1>
+            <p className="eyebrow">🎉 Room created</p>
+            <h1 className="title">{roomName || "\u00a0"}</h1>
             <p className="muted">First, draw your own Secret Santa.</p>
             <NameForm label="Your name (as you added it)" button="Reveal my Secret Santa 🎁" onSubmit={reveal} />
           </>

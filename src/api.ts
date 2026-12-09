@@ -9,13 +9,13 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  createRoom: (names: string[]) =>
+  createRoom: (roomName: string, names: string[]) =>
     call<{ roomId: string; hostToken: string }>("/api/rooms", {
       method: "POST",
-      body: JSON.stringify({ names }),
+      body: JSON.stringify({ roomName, names }),
     }),
 
-  getRoom: (roomId: string) => call<{ participants: string[] }>(`/api/rooms/${roomId}`),
+  getRoom: (roomId: string) => call<{ roomName: string; participants: string[] }>(`/api/rooms/${roomId}`),
 
   reveal: (roomId: string, name: string) =>
     call<{ name: string; giftee: string }>(`/api/rooms/${roomId}/reveal`, {
@@ -24,7 +24,7 @@ export const api = {
     }),
 
   status: (roomId: string, hostToken: string) =>
-    call<{ participants: { name: string; revealed: boolean }[] }>(`/api/rooms/${roomId}/status`, {
+    call<{ roomName: string; participants: { name: string; revealed: boolean }[] }>(`/api/rooms/${roomId}/status`, {
       headers: { "x-host-token": hostToken },
     }),
 };

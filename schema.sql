@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS rooms (
   id TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT 'Secret Santa',
   host_token TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );

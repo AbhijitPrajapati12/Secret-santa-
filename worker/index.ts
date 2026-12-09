@@ -10,15 +10,20 @@ async function readJson<T>(request: Request): Promise<T | null> {
 
 // POST /api/rooms  { names } -> { roomId, hostToken }
 async function createRoom(request: Request, env: Env) {
-  const body = await readJson<{ names?: unknown }>(request);
+  const body = await readJson<{ names?: unknown; roomName?: unknown }>(request);
   if (!body || !Array.isArray(body.names)) return json({ error: "names must be a list" }, 400);
+
+  const roomName = typeof body.roomName === "string" ? clean(body.roomName) : "";
+  if (!roomName) return json({ error: "Give your room a name" }, 400);
+  if (roomName.length > 60) return json({ error: "Room name must be under 60 characters" }, 400);
 
   const names = body.names
     .filter((n): n is string => typeof n === "string")
     .map(clean)
     .filter(Boolean);
 
-  if (names.length < 3) return json({ error: "Add at least 3 participants" }, 400);
+  if (names.length < 4) return json({ error: "Add at least 4 participants" }, 400);
+  if (names.length % 2 !== 0) return json({ error: "Number of participants must be even" }, 400);
   if (names.length > 100) return json({ error: "Max 100 participants" }, 400);
   if (names.some((n) => n.length > 50)) return json({ error: "Names must be under 50 characters" }, 400);
 
@@ -31,8 +36,9 @@ async function createRoom(request: Request, env: Env) {
   const pairs = makePairs(names);
 
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO rooms (id, host_token, created_at) VALUES (?, ?, ?)").bind(
+    env.DB.prepare("INSERT INTO rooms (id, name, host_token, created_at) VALUES (?, ?, ?, ?)").bind(
       roomId,
+      roomName,
       hostToken,
       Date.now()
     ),
@@ -49,13 +55,14 @@ async function createRoom(request: Request, env: Env) {
   return json({ roomId, hostToken }, 201);
 }
 
-// GET /api/rooms/:id -> { participants }  (names only, never pairings)
+// GET /api/rooms/:id -> { roomName, participants }  (names only, never pairings)
 async function getRoom(roomId: string, env: Env) {
+  const room = await env.DB.prepare("SELECT name FROM rooms WHERE id = ?").bind(roomId).first<{ name: string }>();
+  if (!room) return json({ error: "Room not found" }, 404);
   const { results } = await env.DB.prepare("SELECT name FROM participants WHERE room_id = ? ORDER BY rowid")
     .bind(roomId)
     .all<{ name: string }>();
-  if (!results.length) return json({ error: "Room not found" }, 404);
-  return json({ participants: results.map((r) => r.name) });
+  return json({ roomName: room.name, participants: results.map((r) => r.name) });
 }
 
 // POST /api/rooms/:id/reveal { name } -> { name, giftee }  (one-time only)
@@ -91,9 +98,9 @@ async function reveal(roomId: string, request: Request, env: Env) {
 // GET /api/rooms/:id/status  (x-host-token) -> { participants: { name, revealed }[] }
 async function status(roomId: string, request: Request, env: Env) {
   const token = request.headers.get("x-host-token") ?? "";
-  const room = await env.DB.prepare("SELECT host_token FROM rooms WHERE id = ?")
+  const room = await env.DB.prepare("SELECT name, host_token FROM rooms WHERE id = ?")
     .bind(roomId)
-    .first<{ host_token: string }>();
+    .first<{ name: string; host_token: string }>();
 
   if (!room) return json({ error: "Room not found" }, 404);
   if (room.host_token !== token) return json({ error: "Not authorised" }, 403);
@@ -104,7 +111,10 @@ async function status(roomId: string, request: Request, env: Env) {
     .bind(roomId)
     .all<{ name: string; revealed_at: number | null }>();
 
-  return json({ participants: results.map((r) => ({ name: r.name, revealed: r.revealed_at !== null })) });
+  return json({
+    roomName: room.name,
+    participants: results.map((r) => ({ name: r.name, revealed: r.revealed_at !== null })),
+  });
 }
 
 export default {
