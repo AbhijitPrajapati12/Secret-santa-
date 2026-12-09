@@ -1,0 +1,26 @@
+{
+  "name": "secret-santa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "wrangler pages dev dist",
+    "db:init:local": "wrangler d1 execute secret-santa-db --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute secret-santa-db --remote --file=schema.sql"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20241205.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "wrangler": "^3.95.0"
+  }
+}
