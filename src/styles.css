@@ -322,3 +322,12 @@ select:focus { border-color: var(--gold); }
 select.placeholder { color: var(--muted); }
 select option { color: #111; background: #fff; }
 select option:disabled { color: #999; }
+
+/* Logo → home */
+.logo {
+  align-self: center; display: inline-flex; align-items: center; gap: 8px;
+  font-family: "Fredoka", "Inter", sans-serif; font-weight: 600; font-size: 20px;
+  color: var(--text); text-decoration: none; padding: 4px 10px; border-radius: 999px;
+}
+.logo .gold { color: var(--gold); margin-left: -4px; }
+.logo:hover, .logo:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }

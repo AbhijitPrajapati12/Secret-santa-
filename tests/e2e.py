@@ -261,6 +261,29 @@ with sync_playwright() as p:
         c.close()
     check("Host page: needs token; works with host link; wrong token rejected", host_link_rules)
 
+    def logo_home():
+        c, pg = new_user(b)
+        pg.goto(BASE)
+        assert pg.locator("a.logo").count() == 0, "no logo needed on home"
+        pg.goto(f"{BASE}/r/{state['room']}")
+        expect(pg.locator("a.logo")).to_be_visible()
+        pg.locator("a.logo").click()
+        pg.wait_for_url(f"{BASE}/")
+        expect(pg.get_by_text("Create a room")).to_be_visible()
+        # host page: logo goes home, host link still works afterwards
+        pg.goto(state["hostUrl"])
+        pg.locator("a.logo").click()
+        pg.wait_for_url(f"{BASE}/")
+        pg.goto(f"{BASE}/r/{state['room']}/host")  # token remembered on this device
+        expect(pg.locator(".status li")).to_have_count(6)
+        # revealed person: result still there after going home and back
+        c.close()
+        priya.locator("a.logo").click()
+        priya.wait_for_url(f"{BASE}/")
+        priya.goto(f"{BASE}/r/{state['room']}")
+        expect(priya.locator(".giftee")).to_have_text(state["Priya"])
+    check("Logo on room pages goes home; nothing is lost going back", logo_home)
+
     def not_found():
         c, pg = new_user(b)
         pg.goto(f"{BASE}/r/nosuchroom9")
