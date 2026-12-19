@@ -52,8 +52,7 @@ export default function Create() {
 
   const generate = async () => {
     if (!roomName.trim()) return setError("Give your room a name");
-    if (names.length < 4) return setError("Add at least 4 participants");
-    if (names.length % 2 !== 0) return setError("Number of participants must be even");
+    if (names.length < 3) return setError("Add at least 3 participants");
     setLoading(true);
     setError("");
     try {
@@ -73,8 +72,8 @@ export default function Create() {
     navigate(`/r/${id}`);
   };
 
-  // Minimum 4, and the count must be even
-  const needed = names.length < 4 ? 4 - names.length : names.length % 2;
+  // Minimum 3 people
+  const needed = Math.max(0, 3 - names.length);
 
   return (
     <>
@@ -166,7 +165,7 @@ export default function Create() {
             +
           </button>
         </div>
-        <p className="muted tiny">Needs an even number of people (4, 6, 8…). Tip: paste "Rahul, Priya, Neha, Amit" to add everyone at once.</p>
+        <p className="muted tiny">Needs at least 3 people. Tip: paste "Rahul, Priya, Neha, Amit" to add everyone at once.</p>
 
         {names.length > 0 && (
           <ul className="chips">
@@ -190,9 +189,7 @@ export default function Create() {
             : !roomName.trim()
               ? "Name your room to start"
               : needed > 0
-              ? names.length >= 4
-                ? "Add 1 more name · must be even"
-                : `Add ${needed} more ${needed === 1 ? "name" : "names"} to start`
+              ? `Add ${needed} more ${needed === 1 ? "name" : "names"} to start`
               : `🎁 Generate room for ${names.length}`}
         </button>
       </section>

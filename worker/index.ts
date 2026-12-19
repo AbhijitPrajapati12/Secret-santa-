@@ -22,8 +22,7 @@ async function createRoom(request: Request, env: Env) {
     .map(clean)
     .filter(Boolean);
 
-  if (names.length < 4) return json({ error: "Add at least 4 participants" }, 400);
-  if (names.length % 2 !== 0) return json({ error: "Number of participants must be even" }, 400);
+  if (names.length < 3) return json({ error: "Add at least 3 participants" }, 400);
   if (names.length > 100) return json({ error: "Max 100 participants" }, 400);
   if (names.some((n) => n.length > 50)) return json({ error: "Names must be under 50 characters" }, 400);
 

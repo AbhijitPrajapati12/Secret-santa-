@@ -30,12 +30,11 @@ d("POST /api/rooms validation", () => {
     ["missing room name", { names: NAMES }, 400, /room a name/],
     ["blank room name", { roomName: "   ", names: NAMES }, 400, /room a name/],
     ["room name too long", { roomName: "x".repeat(61), names: NAMES }, 400, /under 60/],
-    ["too few (2)", { roomName: "x", names: ["A", "B"] }, 400, /at least 4/],
-    ["odd count", { roomName: "x", names: ["A", "B", "C", "D", "E"] }, 400, /even/],
+    ["too few (2)", { roomName: "x", names: ["A", "B"] }, 400, /at least 3/],
     ["duplicates (case/space)", { roomName: "x", names: ["A", " a ", "B", "C"] }, 400, /Duplicate/],
     ["name too long", { roomName: "x", names: ["A", "B", "C", "D".repeat(51)] }, 400, /under 50/],
     ["over 100", { roomName: "x", names: Array.from({ length: 102 }, (_, i) => `P${i}`) }, 400, /Max 100/],
-    ["blank names ignored → too few", { roomName: "x", names: ["A", "B", " ", ""] }, 400, /at least 4/],
+    ["blank names ignored → too few", { roomName: "x", names: ["A", "B", " ", ""] }, 400, /at least 3/],
   ];
 
   it.each(cases)("%s", async (_label, body, status, msg) => {
