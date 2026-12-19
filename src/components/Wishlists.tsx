@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, store, Result } from "../api";
+import { Check, Gift, NotebookPen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type Props = { roomId: string; result: Result };
 
@@ -48,7 +52,9 @@ export default function Wishlists({ roomId, result }: Props) {
   return (
     <div className="wishlists">
       <div className="wish-card">
-        <p className="wish-title">🎁 {result.giftee}'s wishlist</p>
+        <p className="wish-title flex items-center gap-2">
+          <Gift className="size-[18px] text-accent" /> {result.giftee}'s wishlist
+        </p>
         {giftee ? (
           <p className="wish-text">{giftee}</p>
         ) : (
@@ -57,22 +63,30 @@ export default function Wishlists({ roomId, result }: Props) {
       </div>
 
       <div className="wish-card">
-        <label htmlFor="my-wishlist" className="wish-title">
-          📝 Your wishlist
-        </label>
+        <Label htmlFor="my-wishlist" className="wish-title flex items-center gap-2 text-[15px] text-foreground">
+          <NotebookPen className="size-[18px] text-accent" /> Your wishlist
+        </Label>
         <p className="muted tiny">Only your Secret Santa can see this. You can edit it anytime on this phone.</p>
-        <textarea
+        <Textarea
           id="my-wishlist"
           rows={3}
           maxLength={500}
-          placeholder="e.g. Books, a cozy hoodie (M), anything chocolate 🍫"
+          placeholder="e.g. Books, a cozy hoodie (M), anything chocolate"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />
         {error && <p className="error">{error}</p>}
-        <button className="btn primary" onClick={save} disabled={state === "saving" || draft.trim() === mine.trim()}>
-          {state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓" : "Save wishlist"}
-        </button>
+        <Button onClick={save} disabled={state === "saving" || draft.trim() === mine.trim()}>
+          {state === "saving" ? (
+            "Saving…"
+          ) : state === "saved" ? (
+            <>
+              <Check /> Saved
+            </>
+          ) : (
+            "Save wishlist"
+          )}
+        </Button>
       </div>
     </div>
   );

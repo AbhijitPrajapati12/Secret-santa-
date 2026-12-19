@@ -1,11 +1,17 @@
 import { FormEvent, KeyboardEvent, useState } from "react";
 import { api, store } from "../api";
 import { navigate } from "../router";
+import { ArrowLeft, ArrowRight, EyeOff, Gift, Link2, PenLine, Plus, TreePine, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const steps = [
-  { icon: "✍️", title: "Add names", text: "Everyone who's playing, including you." },
-  { icon: "🔗", title: "Share the link", text: "One invite with the link and the name list." },
-  { icon: "🎁", title: "Reveal", text: "Each person picks their name and unwraps their match, once." },
+  { icon: PenLine, title: "Add names", text: "Everyone who's playing, including you." },
+  { icon: Link2, title: "Share the link", text: "One invite with the link and the name list." },
+  { icon: Gift, title: "Reveal", text: "Each person picks their name and unwraps their match, once." },
 ];
 
 /** Accepts a full invite link, "/r/abc123", or a bare room code */
@@ -78,9 +84,14 @@ export default function Create() {
   return (
     <>
       <header className={`hero ${mode === "home" ? "" : "compact"}`}>
-        <div className="hero-badge">🎄 No sign-up · Free</div>
-        <div className="hero-icon" aria-hidden>
-          🎅
+        <Badge variant="gold">
+          <TreePine /> No sign-up · Free
+        </Badge>
+        <div
+          className="hero-icon grid size-[84px] place-items-center rounded-3xl bg-gradient-to-br from-[#e0313f] to-[#8d0b16] text-white"
+          aria-hidden
+        >
+          <Gift className="size-11" strokeWidth={1.75} />
         </div>
         <h1 className="hero-title">
           Secret <span>Santa</span>
@@ -91,32 +102,37 @@ export default function Create() {
       {mode === "home" && (
         <div className="choices">
           <button className="choice primary-choice" onClick={() => setMode("create")}>
-            <span className="choice-icon">🎄</span>
+            <span className="choice-icon">
+              <TreePine className="size-6" />
+            </span>
             <span>
               <strong>Create a room</strong>
               <small>I'm organising the draw</small>
             </span>
-            <span className="arrow">→</span>
+            <ArrowRight className="size-5 opacity-80" />
           </button>
           <button className="choice" onClick={() => setMode("join")}>
-            <span className="choice-icon">🔗</span>
+            <span className="choice-icon">
+              <Link2 className="size-6" />
+            </span>
             <span>
               <strong>Join a room</strong>
               <small>I got an invite link</small>
             </span>
-            <span className="arrow">→</span>
+            <ArrowRight className="size-5 opacity-80" />
           </button>
         </div>
       )}
 
       {mode === "join" && (
-        <form className="card create-card" onSubmit={join}>
-          <button type="button" className="back" onClick={() => setMode("home")}>
-            ← Back
-          </button>
+        <Card asChild className="create-card">
+        <form onSubmit={join}>
+          <Button type="button" variant="ghost" size="sm" className="-ml-3 self-start" onClick={() => setMode("home")}>
+            <ArrowLeft /> Back
+          </Button>
           <h2>Join a room</h2>
           <p className="muted small">Paste the invite link (or room code) your host shared.</p>
-          <input
+          <Input
             autoFocus
             placeholder="https://…/r/abc123 or abc123"
             value={joinValue}
@@ -126,44 +142,47 @@ export default function Create() {
             }}
           />
           {joinError && <p className="error">{joinError}</p>}
-          <button className="btn primary block cta" disabled={!joinValue.trim()}>
-            Continue →
-          </button>
+          <Button size="lg" className="cta w-full" disabled={!joinValue.trim()}>
+            Continue <ArrowRight />
+          </Button>
         </form>
+        </Card>
       )}
 
       {mode === "create" && (
-      <section className="card create-card">
-        <button type="button" className="back" onClick={() => setMode("home")}>
-          ← Back
-        </button>
-        <label className="field">
-          <span>Room name</span>
-          <input
+      <Card asChild className="create-card">
+      <section>
+        <Button type="button" variant="ghost" size="sm" className="-ml-3 self-start" onClick={() => setMode("home")}>
+          <ArrowLeft /> Back
+        </Button>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="room-name">Room name</Label>
+          <Input
+            id="room-name"
             autoFocus
             maxLength={60}
             placeholder="e.g. Office Party 2026"
             value={roomName}
             onChange={(e) => setRoomName(e.target.value)}
           />
-        </label>
+        </div>
 
         <div className="card-head">
           <h2>Who's playing?</h2>
-          <span className="count">{names.length} added</span>
+          <Badge variant="warning">{names.length} added</Badge>
         </div>
 
         <div className="input-row">
-          <input
+          <Input
             placeholder="Type a name and press Enter"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKey}
             enterKeyHint="done"
           />
-          <button className="btn add-btn" onClick={add} disabled={!input.trim()} aria-label="Add name">
-            +
-          </button>
+          <Button variant="secondary" size="icon" className="add-btn" onClick={add} disabled={!input.trim()} aria-label="Add name">
+            <Plus />
+          </Button>
         </div>
         <p className="muted tiny">Needs at least 3 people. Tip: paste "Rahul, Priya, Neha, Amit" to add everyone at once.</p>
 
@@ -174,7 +193,7 @@ export default function Create() {
                 <span className="avatar">{n[0].toUpperCase()}</span>
                 {n}
                 <button aria-label={`Remove ${n}`} onClick={() => setNames(names.filter((x) => x !== n))}>
-                  ×
+                  <X className="size-3.5" />
                 </button>
               </li>
             ))}
@@ -183,16 +202,21 @@ export default function Create() {
 
         {error && <p className="error">{error}</p>}
 
-        <button className="btn primary block cta" onClick={generate} disabled={loading || needed > 0 || !roomName.trim()}>
+        <Button size="lg" className="cta w-full" onClick={generate} disabled={loading || needed > 0 || !roomName.trim()}>
           {loading
             ? "Creating room…"
             : !roomName.trim()
               ? "Name your room to start"
               : needed > 0
               ? `Add ${needed} more ${needed === 1 ? "name" : "names"} to start`
-              : `🎁 Generate room for ${names.length}`}
-        </button>
+              : (
+                <>
+                  <Gift /> Generate room for {names.length}
+                </>
+              )}
+        </Button>
       </section>
+      </Card>
       )}
 
       <section className="steps">
@@ -200,7 +224,9 @@ export default function Create() {
         <ol>
           {steps.map((s, i) => (
             <li key={s.title}>
-              <span className="step-icon">{s.icon}</span>
+              <span className="step-icon">
+                <s.icon className="size-[18px]" />
+              </span>
               <div>
                 <strong>
                   {i + 1}. {s.title}
@@ -212,7 +238,9 @@ export default function Create() {
         </ol>
       </section>
 
-      <footer className="foot">🤫 Nobody, not even the host, can see who got whom.</footer>
+      <footer className="foot flex items-center justify-center gap-1.5">
+        <EyeOff className="size-4" /> Nobody, not even the host, can see who got whom.
+      </footer>
     </>
   );
 }

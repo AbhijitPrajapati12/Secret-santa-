@@ -3,6 +3,10 @@ import { api, store } from "../api";
 import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
 import Wishlists from "../components/Wishlists";
+import { Check, Copy, Eye, Gift, Lock, Mail, Megaphone, PartyPopper, Share2, Clock, CheckCircle2, NotebookPen, TriangleAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 
 type Status = { name: string; revealed: boolean; hasWishlist: boolean }[];
 
@@ -54,10 +58,12 @@ export default function Host({ roomId }: { roomId: string }) {
 
   if (!token) {
     return (
-      <div className="card">
-        <h1 className="title">🔒 Host link needed</h1>
+      <Card>
+        <h1 className="title flex items-center gap-2">
+          <Lock className="size-7 text-accent" /> Host link needed
+        </h1>
         <p className="muted">Open the private host link you saved when creating the room.</p>
-      </div>
+      </Card>
     );
   }
 
@@ -109,7 +115,7 @@ export default function Host({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <div className="card">
+      <Card>
         {result ? (
           <>
             <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
@@ -117,7 +123,9 @@ export default function Host({ roomId }: { roomId: string }) {
           </>
         ) : (
           <>
-            <p className="eyebrow">🎉 Room created</p>
+            <p className="eyebrow flex items-center gap-1.5">
+              <PartyPopper className="size-4" /> Room created
+            </p>
             <h1 className="title">{roomName || "\u00a0"}</h1>
             <p className="muted">First, draw your own Secret Santa.</p>
             <NameForm
@@ -125,63 +133,92 @@ export default function Host({ roomId }: { roomId: string }) {
               names={status?.map((s) => s.name) ?? []}
               drawn={status?.filter((s) => s.revealed).map((s) => s.name) ?? []}
               label="Your name"
-              button="Reveal my Secret Santa 🎁"
+              button="Reveal my Secret Santa"
+              icon={<Gift />}
               onSubmit={reveal}
             />
           </>
         )}
-      </div>
+      </Card>
 
       {status && (
-        <div className="card">
-          <h2>📨 Invite everyone</h2>
-          <p className="muted small">Send this to the group. It has the link and the list of names.</p>
+        <Card>
+          <CardTitle>
+            <Mail /> Invite everyone
+          </CardTitle>
+          <CardDescription>Send this to the group. It has the link and the list of names.</CardDescription>
           <pre className="invite">{inviteText}</pre>
           <div className="row">
-            <button className="btn primary" onClick={share}>
-              {copied === "invite" ? "Copied ✓" : "📤 Share invite"}
-            </button>
-            <button className="btn" onClick={() => copy(roomLink, "link")}>
-              {copied === "link" ? "Copied ✓" : "Copy link only"}
-            </button>
+            <Button className="flex-1" onClick={share}>
+              {copied === "invite" ? (
+                <>
+                  <Check /> Copied
+                </>
+              ) : (
+                <>
+                  <Share2 /> Share invite
+                </>
+              )}
+            </Button>
+            <Button variant="secondary" className="flex-1" onClick={() => copy(roomLink, "link")}>
+              {copied === "link" ? (
+                <>
+                  <Check /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy /> Copy link only
+                </>
+              )}
+            </Button>
           </div>
-        </div>
+        </Card>
       )}
 
-      <div className="card">
-        <h2>
-          👀 Room status
-        </h2>
-        <p className="muted small">
+      <Card>
+        <CardTitle>
+          <Eye /> Room status
+        </CardTitle>
+        <CardDescription>
           {done}/{status?.length ?? 0} drawn · {(status?.length ?? 0) - missingWish.length}/{status?.length ?? 0} wishlists
           added. You only see whether a wishlist exists, never what's in it.
-        </p>
+        </CardDescription>
         {error && <p className="error">{error}</p>}
         <ul className="status">
           {status?.map((s) => (
             <li key={s.name}>
               <span className="status-name">{s.name}</span>
               <span className="status-tags">
-                <span className={`tag ${s.revealed ? "ok" : ""}`}>{s.revealed ? "✅ Drawn" : "⏳ Not drawn"}</span>
-                <span className={`tag ${s.hasWishlist ? "ok" : "warn"}`}>
-                  {s.hasWishlist ? "📝 Wishlist" : "⚠️ No wishlist"}
-                </span>
+                <Badge variant={s.revealed ? "success" : "default"}>
+                  {s.revealed ? <CheckCircle2 /> : <Clock />} {s.revealed ? "Drawn" : "Not drawn"}
+                </Badge>
+                <Badge variant={s.hasWishlist ? "success" : "warning"}>
+                  {s.hasWishlist ? <NotebookPen /> : <TriangleAlert />} {s.hasWishlist ? "Wishlist" : "No wishlist"}
+                </Badge>
               </span>
             </li>
           ))}
         </ul>
         {status && missingWish.length > 0 && (
-          <button className="btn block" onClick={() => copy(reminderText, "remind")}>
-            {copied === "remind" ? "Copied ✓, paste it in your group" : `📣 Copy wishlist reminder (${missingWish.length})`}
-          </button>
+          <Button variant="secondary" className="w-full" onClick={() => copy(reminderText, "remind")}>
+            {copied === "remind" ? (
+              <>
+                <Check /> Copied, paste it in your group
+              </>
+            ) : (
+              <>
+                <Megaphone /> Copy wishlist reminder ({missingWish.length})
+              </>
+            )}
+          </Button>
         )}
         <p className="muted small">
           Save your private host link to check on this later:{" "}
-          <button className="link" onClick={() => copy(hostLink, "host")}>
-            {copied === "host" ? "Copied ✓" : "Copy host link"}
-          </button>
+          <Button variant="link" className="inline text-[13px]" onClick={() => copy(hostLink, "host")}>
+            {copied === "host" ? "Copied" : "Copy host link"}
+          </Button>
         </p>
-      </div>
+      </Card>
     </>
   );
 }

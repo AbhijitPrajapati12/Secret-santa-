@@ -3,6 +3,8 @@ import { api, store } from "../api";
 import NameForm from "../components/NameForm";
 import Reveal from "../components/Reveal";
 import Wishlists from "../components/Wishlists";
+import { Gift, TreePine } from "lucide-react";
+import { Card } from "@/components/ui/card";
 
 export default function Join({ roomId }: { roomId: string }) {
   const [participants, setParticipants] = useState<string[] | null>(null);
@@ -43,25 +45,29 @@ export default function Join({ roomId }: { roomId: string }) {
 
   if (result) {
     return (
-      <div className="card">
+      <Card>
         <Reveal name={result.name} giftee={result.giftee} animate={fresh} />
         <Wishlists roomId={roomId} result={result} />
-      </div>
+      </Card>
     );
   }
 
   if (notFound) {
     return (
-      <div className="card">
-        <h1 className="title">🎄 Room not found</h1>
+      <Card>
+        <h1 className="title flex items-center gap-2">
+          <TreePine className="size-7 text-accent" /> Room not found
+        </h1>
         <p className="muted">Check the link with your host.</p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="card">
-      <p className="eyebrow">🎅 Secret Santa</p>
+    <Card>
+      <p className="eyebrow flex items-center gap-1.5">
+        <Gift className="size-4" /> Secret Santa
+      </p>
       <h1 className="title">{roomName || " "}</h1>
       <p className="muted">Pick your name and reveal who you're gifting.</p>
 
@@ -72,11 +78,12 @@ export default function Join({ roomId }: { roomId: string }) {
             names={participants}
             drawn={revealed}
             label={`Your name · ${revealed.length}/${participants.length} drawn`}
-            button="Reveal my Secret Santa 🎁"
+            button="Reveal my Secret Santa"
+            icon={<Gift />}
             onSubmit={reveal}
           />
         </>
       )}
-    </div>
+    </Card>
   );
 }

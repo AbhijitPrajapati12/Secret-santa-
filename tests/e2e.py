@@ -49,7 +49,7 @@ with sync_playwright() as p:
         host.keyboard.press("Enter")
         expect(host.locator(".chips li")).to_have_count(3)
         expect(cta).to_be_enabled()
-        expect(cta).to_have_text("🎁 Generate room for 3")
+        expect(cta).to_have_text("Generate room for 3")
         host.fill("input[placeholder^='Type a name']", "priya")
         host.keyboard.press("Enter")
         expect(host.get_by_text("Duplicate names were skipped")).to_be_visible()
@@ -57,7 +57,7 @@ with sync_playwright() as p:
         host.fill("input[placeholder^='Type a name']", "Neha, Amit")
         host.keyboard.press("Enter")
         expect(host.locator(".chips li")).to_have_count(5)
-        expect(cta).to_have_text("🎁 Generate room for 5")
+        expect(cta).to_have_text("Generate room for 5")
         host.get_by_label("Remove Amit").click()
         host.get_by_label("Remove Neha").click()
         expect(host.locator(".chips li")).to_have_count(3)
@@ -74,12 +74,12 @@ with sync_playwright() as p:
         host.fill("input[placeholder^='Type a name']", NAMES[5])
         host.keyboard.press("Enter")
         expect(host.locator(".chips li")).to_have_count(6)
-        expect(cta).to_have_text("🎁 Generate room for 6")
+        expect(cta).to_have_text("Generate room for 6")
         host.screenshot(path=f"{SHOTS}-01-create.png")
     check("Create form: room name required, min 3, odd allowed, dupes skipped, add/remove, paste list", create_validation)
 
     def back_nav():
-        host.get_by_text("← Back").click()
+        host.get_by_text("Back", exact=True).click()
         expect(host.get_by_text("Join a room")).to_be_visible()
         host.get_by_text("Create a room").click()
         # state kept? (component-level state persists while mounted)
@@ -92,13 +92,13 @@ with sync_playwright() as p:
         state["room"] = re.search(r"/r/([a-z0-9]+)/host", host.url).group(1)
         state["hostUrl"] = host.url
         expect(host.locator("h1.title")).to_have_text("Office Party 2026")
-        expect(host.get_by_text("📤 Share invite")).to_be_visible()
+        expect(host.get_by_text("Share invite")).to_be_visible()
         expect(host.get_by_text("Copy link only")).to_be_visible()
     check("Generate lands on host page with room name; Share invite shown before host draws", generate)
 
     def host_dropdown():
         expect(host.locator("#name option:not([value=''])")).to_have_count(6)
-        expect(host.get_by_role("button", name="Reveal my Secret Santa 🎁")).to_be_disabled()
+        expect(host.get_by_role("button", name="Reveal my Secret Santa")).to_be_disabled()
         assert host.locator("input#name").count() == 0, "name must not be a free-text input"
     check("Host: name is a dropdown of all participants; Reveal disabled until picked", host_dropdown)
 
@@ -118,7 +118,7 @@ with sync_playwright() as p:
         assert "Office Party 2026" in txt and f"/r/{state['room']}" in txt
         for n in NAMES: assert n in txt, f"{n} missing from invite"
         host.get_by_text("Copy link only").click()
-        expect(host.get_by_text("Copied ✓")).to_be_visible()
+        expect(host.get_by_text("Copied", exact=True)).to_be_visible()
         clip = host.evaluate("navigator.clipboard.readText()")
         assert clip == f"{BASE}/r/{state['room']}", clip
     check("Invite text has room name, link, all names; Copy link works", invite)
@@ -180,7 +180,7 @@ with sync_playwright() as p:
         expect(priya.locator("#my-wishlist")).to_have_value("A cozy hoodie (M)")
         priya.fill("#my-wishlist", "A cozy hoodie (M)\nDark chocolate")
         priya.get_by_role("button", name="Save wishlist").click()
-        expect(priya.get_by_role("button", name="Saved ✓")).to_be_visible()
+        expect(priya.get_by_role("button", name="Saved")).to_be_visible()
         if santa:  # host drew Priya → host page shows it after reload
             host.reload()
             expect(host.locator(".wish-text")).to_have_text("A cozy hoodie (M)\nDark chocolate")
@@ -245,10 +245,10 @@ with sync_playwright() as p:
 
     def host_status():
         host.wait_for_timeout(5500)  # poll interval
-        expect(host.locator(".status li", has_text="✅ Drawn")).to_have_count(6)
+        expect(host.locator(".status li", has=host.get_by_text("Drawn", exact=True))).to_have_count(6)
         expect(host.get_by_text("6/6 drawn")).to_be_visible()
-        expect(host.locator(".status li", has_text="Priya").locator(".tag.ok", has_text="Wishlist")).to_be_visible()
-        expect(host.locator(".status li", has_text="Neha").get_by_text("⚠️ No wishlist")).to_be_visible()
+        expect(host.locator(".status li", has_text="Priya").get_by_text("Wishlist", exact=True)).to_be_visible()
+        expect(host.locator(".status li", has_text="Neha").get_by_text("No wishlist")).to_be_visible()
         expect(host.get_by_text("1/6 wishlists")).to_be_visible()
         assert "hoodie" not in host.locator(".status").inner_text(), "host must not see wishlist content"
         host.get_by_text("Copy wishlist reminder (5)").click()

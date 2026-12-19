@@ -10,6 +10,7 @@
     "noEmit": true,
     "isolatedModules": true,
     "composite": true,
+    "paths": { "@/*": ["./src/*"] },
     "tsBuildInfoFile": "./node_modules/.tmp/app.tsbuildinfo"
   },
   "include": ["src"]

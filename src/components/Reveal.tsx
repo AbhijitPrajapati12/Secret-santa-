@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EyeOff, PartyPopper } from "lucide-react";
 
 type Props = { name: string; giftee: string; animate?: boolean };
 
@@ -20,7 +21,9 @@ export default function Reveal({ name, giftee, animate = true }: Props) {
 
   return (
     <div className="reveal">
-      <p className="muted">Ho ho ho, {name}! 🎅</p>
+      <p className="muted flex items-center gap-2">
+        Ho ho ho, {name}! <PartyPopper className="size-[18px] text-accent" />
+      </p>
 
       <div className={`gift ${stage}`}>
         <div className="lid" />
@@ -47,7 +50,9 @@ export default function Reveal({ name, giftee, animate = true }: Props) {
         <div className={`result ${animate ? "pop" : ""}`}>
           <p className="muted">You are the Secret Santa for</p>
           <h1 className="giftee">{giftee}</h1>
-          <p className="hint">🤫 Keep it a secret! Take a screenshot, as this can only be revealed once.</p>
+          <p className="hint flex items-start justify-center gap-1.5">
+            <EyeOff className="mt-0.5 size-4 shrink-0" /> Keep it a secret! Take a screenshot, as this can only be revealed once.
+          </p>
         </div>
       ) : (
         <p className="muted pulse">Unwrapping…</p>

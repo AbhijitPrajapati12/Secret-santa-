@@ -3,6 +3,7 @@ import Create from "./pages/Create";
 import Join from "./pages/Join";
 import Host from "./pages/Host";
 import Snow from "./components/Snow";
+import { Gift } from "lucide-react";
 
 export default function App() {
   const path = usePath();
@@ -25,7 +26,12 @@ export default function App() {
               navigate("/");
             }}
           >
-            <span aria-hidden>🎅</span> Secret <span className="gold">Santa</span>
+            <span aria-hidden className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-[#e0313f] to-[#8d0b16]">
+              <Gift className="size-4" />
+            </span>
+            <span>
+              Secret <span className="gold">Santa</span>
+            </span>
           </a>
         )}
         {host ? <Host roomId={host[1]} /> : room ? <Join roomId={room[1]} /> : <Create />}

@@ -1,0 +1,29 @@
+/* Tailwind utilities + shadcn/ui tokens. The existing hand-written styles sit in the
+   "components" layer, so utilities win on conflicts. No Tailwind preflight, so nothing resets. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(components);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  --background: #081c15;
+  --foreground: #ffffff;
+  --primary: #c1121f;
+  --primary-foreground: #ffffff;
+  --muted-foreground: rgba(255, 255, 255, 0.72);
+  --accent: #f4c430;
+  --border: rgba(255, 255, 255, 0.25);
+  --ring: #f4c430;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-display: "Fredoka", "Inter", sans-serif;
+}

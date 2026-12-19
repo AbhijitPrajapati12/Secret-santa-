@@ -1,4 +1,8 @@
 import { FormEvent, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 
 type Props = {
   label: string;
@@ -10,9 +14,11 @@ type Props = {
   drawn?: string[];
   /** Show the optional wishlist box */
   withWishlist?: boolean;
+  /** Icon shown before the button text */
+  icon?: React.ReactNode;
 };
 
-export default function NameForm({ label, button, onSubmit, names, drawn = [], withWishlist = false }: Props) {
+export default function NameForm({ label, button, onSubmit, names, drawn = [], withWishlist = false, icon }: Props) {
   const [name, setName] = useState("");
   const [wishlist, setWishlist] = useState("");
   const [error, setError] = useState("");
@@ -36,9 +42,9 @@ export default function NameForm({ label, button, onSubmit, names, drawn = [], w
 
   return (
     <form onSubmit={submit} className="stack">
-      <label htmlFor="name">{label}</label>
-      <div className="select-wrap">
-        <select id="name" value={name} onChange={(e) => setName(e.target.value)} className={name ? "" : "placeholder"}>
+      <Label htmlFor="name">{label}</Label>
+      <div>
+        <NativeSelect id="name" value={name} onChange={(e) => setName(e.target.value)} className={name ? "" : "text-muted-foreground"}>
           <option value="" disabled>
             Select your name…
           </option>
@@ -47,27 +53,25 @@ export default function NameForm({ label, button, onSubmit, names, drawn = [], w
               {done.has(n) ? `${n} (already drawn)` : n}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       {withWishlist && (
         <>
-          <label htmlFor="wishlist">
+          <Label htmlFor="wishlist">
             Your wishlist <span className="optional">· optional, only your Secret Santa sees it</span>
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="wishlist"
             rows={3}
             maxLength={500}
-            placeholder="e.g. Books, a cozy hoodie (M), anything chocolate 🍫"
+            placeholder="e.g. Books, a cozy hoodie (M), anything chocolate"
             value={wishlist}
             onChange={(e) => setWishlist(e.target.value)}
           />
         </>
       )}
       {error && <p className="error">{error}</p>}
-      <button className="btn primary" disabled={loading || !name}>
-        {loading ? "Checking…" : button}
-      </button>
+      <Button disabled={loading || !name}>{loading ? "Checking…" : (<>{icon} {button}</>)}</Button>
     </form>
   );
 }
